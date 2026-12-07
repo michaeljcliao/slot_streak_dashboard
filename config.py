@@ -1,0 +1,2 @@
+STREAK_CSV = "rack_related_failure_streaks_aug_to_nov.csv"
+STREAK_TIMEZONE = "America/Chicago"

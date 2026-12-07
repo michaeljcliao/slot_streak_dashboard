@@ -1,0 +1,35 @@
+:root { font: 16px/1.45 system-ui, sans-serif; color: #192638; background: #f5f7fa }
+* { box-sizing: border-box }
+main { max-width: 1320px; margin: auto; padding: 30px 24px }
+header { display: flex; justify-content: space-between; gap: 20px; align-items: start }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(1.55rem, 4vw, 2.5rem); line-height: 1.12 }
+h2 { margin-bottom: 12px; font-size: 1.3rem }
+.date-control { display: grid; gap: 4px; justify-items: start }
+.date-control label, .muted { color: #4b5a6d; font-size: .88rem }
+input, button { font: inherit }
+input { border: 1px solid #b7c2d0; border-radius: 7px; padding: 6px 9px; background: white; color: inherit }
+#notice { margin-top: 12px; color: #4b5a6d }
+#notice:empty { display: none }
+.metrics, .panels { display: grid; gap: 15px; margin-top: 17px }
+.metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.panels { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start }
+.metrics > div, .panel { border: 1px solid #d5dce6; border-radius: 11px; padding: 16px; background: white }
+.metrics strong { display: block; font-size: 2rem; line-height: 1.1 }
+.alert-text { color: #b62237 }
+.warning-text { color: #956009 }
+.panel { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; text-align: left }
+th, td { padding: 9px 8px; vertical-align: top; border-bottom: 1px solid #e0e6ed }
+th { background: #edf1f6; font-size: .84rem }
+tr.selected { background: #e9f1ff }
+button { border: 0; padding: 0; text-align: left; color: #164886; background: transparent; cursor: pointer; font-weight: 650 }
+button:hover { text-decoration: underline }
+button:focus-visible, input:focus-visible { outline: 2px solid #235eac; outline-offset: 3px }
+.badge { display: inline-block; border-radius: 6px; padding: 2px 7px; font-size: .8rem; font-weight: 650; white-space: nowrap }
+.badge.alert { color: #9b1830; background: #fce1e6 }
+.badge.warning { color: #795000; background: #ffebbd }
+.detail-summary { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 8px }
+.message { padding: 12px; border-radius: 8px; background: #edf1f6; margin-top: 13px; overflow-wrap: anywhere; white-space: pre-wrap }
+@media (max-width: 800px) { .panels { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 500px) { main { padding: 16px 10px } .metrics > div, .panel { padding: 10px } header { flex-wrap: wrap } }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rack &amp; Slot Streaks v261207</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</head>
+<body data-timezone="{{ timezone_name }}">
+<main>
+  <header>
+    <h1>Rack &amp; Slot Streaks v261207</h1>
+    <div class="date-control">
+      <label for="snapshot-date">Snapshot date</label>
+      <input type="date" id="snapshot-date">
+      <div id="cutoff" class="muted"></div>
+    </div>
+  </header>
+  <p id="notice" role="status"></p>
+  <section class="metrics" aria-label="Streak counts">
+    <div><strong id="ongoing">—</strong>Ongoing streaks</div>
+    <div><strong id="alerts" class="alert-text">—</strong>Alerts · 3+ failures</div>
+    <div><strong id="warnings" class="warning-text">—</strong>Warnings · 2 failures</div>
+  </section>
+  <div class="panels">
+    <section class="panel">
+      <h2>Active slots</h2>
+      <table>
+        <thead><tr><th>Rack / Slot</th><th>Streak</th><th>Last failure</th></tr></thead>
+        <tbody id="slots"></tbody>
+      </table>
+    </section>
+    <section class="panel" id="details" aria-label="Selected slot details"></section>
+  </div>
+</main>
+</body>
+</html>
