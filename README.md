@@ -38,3 +38,11 @@ The required columns are `rack`, `slot`, `start_datetime`, and `rack_related_fai
 | `templates/index.html` | Dashboard layout |
 | `static/dashboard.js` | Date selection and slot and test drill-down |
 | `static/dashboard.css` | Styling and responsive layout |
+
+## Confirm Repaired
+
+On today's snapshot, select an alerting or recovering slot and click **Confirm Repaired**. An optional note is stored with the server's UTC timestamp and the alert episode ID. This local app has no sign-in, so confirmations do not record an operator identity.
+
+The app creates `slot_repairs.sqlite3` in its working directory. Set `STREAK_REPAIR_DB` to use another file. Keep that database when replacing the CSV or updating the app. The CSV is left untouched. Historical snapshots apply only the confirmations already recorded at their cutoff.
+
+After a repair, new failures build a fresh streak. For reliable recovery on new alerts after a manual reset, export `is_product_pass` from the same notebook mask that identifies completed passing products. Export `is_rack_related_failure` to preserve the exact failure classification. Older recovery exports can infer completion credits from increases in `recovery_passed_sn_count` when available.

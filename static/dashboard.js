@@ -112,7 +112,48 @@ function testDetail(node, event) {
   );
 }
 
-function renderDetails(slot) {
+function repairAction(slot) {
+  const form = element("form", null, "repair-form");
+  const note = element("input");
+  note.type = "text";
+  note.maxLength = 1000;
+  note.placeholder = "Repair note (optional)";
+  note.setAttribute("aria-label", "Repair note");
+  const button = element("button", "Confirm Repaired", "repair-button");
+  button.type = "submit";
+  const feedback = element("p", null, "muted");
+  feedback.setAttribute("role", "status");
+  form.append(note, button, feedback);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!window.confirm(`Mark ${label(slot)} repaired and clear its alert?`)) return;
+    const day = dateInput.value;
+    button.disabled = true;
+    feedback.textContent = "Saving repair…";
+    try {
+      const response = await fetch("/api/repairs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date: day, rack: slot.rack, slot: slot.slot,
+          episode_id: slot.episode_id, note: note.value,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not save repair.");
+      if (dateInput.value === day) {
+        await loadSnapshot(`${label(slot)} marked repaired at ${dateTime.format(new Date(result.confirmed_at))}.`);
+      }
+    } catch (error) {
+      feedback.textContent = error.message;
+      button.disabled = false;
+    }
+  });
+  return form;
+}
+
+function renderDetails(slot, isToday) {
   const panel = byId("details");
   const summary = element("p", null, "detail-summary");
   summary.append(badge(slot, slot.severity === "recovering"
@@ -146,10 +187,12 @@ function renderDetails(slot) {
     row.addEventListener("click", () => testDetail(message, event));
   }
   if (slot.events.length) testDetail(message, slot.events.at(-1));
-  panel.replaceChildren(element("h2", label(slot)), summary, timing, table, message);
+  panel.replaceChildren(element("h2", label(slot)), summary, timing);
+  if (isToday && slot.episode_id) panel.append(repairAction(slot));
+  panel.append(table, message);
 }
 
-function renderSlots(slots) {
+function renderSlots(slots, isToday = false) {
   const body = byId("slots");
   body.replaceChildren();
   byId("details").replaceChildren(element("p", "No active slot selected.", "muted"));
@@ -178,7 +221,7 @@ function renderSlots(slots) {
       button.setAttribute("aria-pressed", "true");
       selected = row;
       selectedButton = button;
-      renderDetails(slot);
+      renderDetails(slot, isToday);
     };
     row.addEventListener("click", select);
     if (!selected) select();
@@ -186,7 +229,7 @@ function renderSlots(slots) {
 }
 
 let requestId = 0;
-async function loadSnapshot() {
+async function loadSnapshot(confirmation = "") {
   const currentRequest = ++requestId;
   const notice = byId("notice");
   notice.textContent = "Loading streaks…";
@@ -208,8 +251,9 @@ async function loadSnapshot() {
     byId("cutoff").textContent = data.latest_recorded_at
       ? `${data.is_today ? "As of latest recorded test" : "End-of-day snapshot"} · Last test ${dateTime.format(new Date(data.latest_recorded_at))}`
       : "No recorded tests by this date";
-    renderSlots(data.slots);
-    notice.textContent = data.slots.length ? "" : "No active alerts, recovering slots, or warnings for this snapshot.";
+    renderSlots(data.slots, data.is_today);
+    notice.textContent = confirmation ||
+      (data.slots.length ? "" : "No active alerts, recovering slots, or warnings for this snapshot.");
   } catch (error) {
     if (currentRequest === requestId) notice.textContent = error.message;
   }
@@ -218,5 +262,5 @@ async function loadSnapshot() {
 prepareDashboard();
 dateInput.value = localToday();
 dateInput.max = dateInput.value;
-dateInput.addEventListener("change", loadSnapshot);
+dateInput.addEventListener("change", () => loadSnapshot());
 loadSnapshot();

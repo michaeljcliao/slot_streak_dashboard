@@ -3,9 +3,11 @@ import csv
 import sys
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
+import json
 from zoneinfo import ZoneInfo
 
 COUNT_COLUMN = "rack_related_failure_streak"
@@ -36,6 +38,7 @@ class Event:
     slot_status: str
     recovery_count: int
     rack_related_failure: bool
+    product_pass: bool | None
 
 
 def load_events(path, local_zone):
@@ -71,6 +74,9 @@ def load_events(path, local_zone):
                 flag = (row.get("is_rack_related_failure") or "").strip().lower()
                 if flag not in {"", "0", "1", "false", "true"}:
                     raise ValueError
+                product_flag = (row.get("is_product_pass") or "").strip().lower()
+                if product_flag not in {"", "0", "1", "false", "true"}:
+                    raise ValueError
                 rack_failure = (
                     flag in {"1", "true"} if flag
                     else count > 0 and (not recovery_columns or status.upper() == "FAILED")
@@ -94,8 +100,55 @@ def load_events(path, local_zone):
                 slot_status=slot_status,
                 recovery_count=int(recovery_count),
                 rack_related_failure=rack_failure,
+                product_pass=(product_flag in {"1", "true"} if product_flag else None),
             ))
     return grouped
+
+
+def replay_after_repair(events, start, stop):
+    """Rebuild this slot's state starting immediately after its manual reset."""
+    count = 0
+    state = "normal"
+    credited = set()
+    replayed = []
+    for i in range(start, stop):
+        event = events[i]
+        progress = 0
+        if event.rack_related_failure:
+            count = min(count + 1, max(event.count, 1))
+            credited.clear()
+            if state in OPEN_ALERT_STATES or count >= ALERT:
+                state = "alert"
+            else:
+                state = "warning" if count == WARNING else "normal"
+        else:
+            if event.count == 0:
+                count = 0
+                if state == "warning":
+                    state = "normal"
+            if state in OPEN_ALERT_STATES and event.status.upper() == "PASSED":
+                state = "recovering"
+                # Older recovery exports identify credits through changes in the counter.
+                previous_count = events[i - 1].recovery_count if i else 0
+                completed = event.product_pass
+                if completed is None:
+                    completed = event.recovery_count > previous_count
+                if completed and event.serial.strip():
+                    credited.add(event.serial.strip())
+                progress = len(credited)
+                if progress == 3:
+                    state = "normal"
+                    credited.clear()
+                    count = 0
+        if state in OPEN_ALERT_STATES:
+            progress = len(credited)
+        replayed.append(replace(event, count=count, slot_status=state, recovery_count=progress))
+    return replayed
+
+
+def alert_id(rack, slot, trigger):
+    identity = [rack, slot, trigger.timestamp.isoformat(), trigger.serial, trigger.step]
+    return sha256(json.dumps(identity).encode()).hexdigest()
 
 
 class StreakHistory:
@@ -109,7 +162,8 @@ class StreakHistory:
     def _local_iso(self, stamp):
         return stamp.astimezone(self.zone).isoformat()
 
-    def snapshot(self, day: date, now: datetime):
+    def snapshot(self, day: date, now: datetime, repairs=None):
+        repairs = repairs or {}
         today = now.astimezone(self.zone).date()
         if day > today:
             raise ValueError("Choose today or a past date.")
@@ -127,6 +181,14 @@ class StreakHistory:
             final = events[stop - 1]
             if latest is None or final.timestamp > latest:
                 latest = final.timestamp
+            repair = repairs.get((rack, slot))
+            if repair is not None:
+                first_after = bisect_right(timestamps, repair, hi=stop)
+                if first_after == stop:
+                    continue
+                events = replay_after_repair(events, first_after, stop)
+                stop = len(events)
+                final = events[-1]
             if final.slot_status not in ACTIVE_STATES:
                 continue
 
@@ -135,6 +197,10 @@ class StreakHistory:
                 while start and events[start - 1].slot_status in OPEN_ALERT_STATES:
                     start -= 1
 
+            episode_id = (
+                alert_id(rack, slot, events[start])
+                if final.slot_status in OPEN_ALERT_STATES else None
+            )
             # Include the failures leading up to the first warning or alert.
             while start and events[start].count > 1:
                 previous = events[start - 1]
@@ -151,6 +217,7 @@ class StreakHistory:
                 "slot": slot,
                 "count": final.count,
                 "severity": final.slot_status,
+                "episode_id": episode_id,
                 "recovery_count": final.recovery_count,
                 "started_at": self._local_iso(sequence[0].timestamp),
                 "last_failure_at": self._local_iso(last_failure.timestamp) if last_failure else None,
