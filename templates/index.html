@@ -6,9 +6,15 @@
   <title>Rack &amp; Slot Streaks v261207</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
   <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='repair_history.js') }}"></script>
 </head>
 <body data-timezone="{{ timezone_name }}">
 <main>
+  <nav class="dashboard-nav" aria-label="Dashboard views">
+    <button type="button" id="show-streaks" aria-controls="streak-view" aria-pressed="true">Slot Streaks</button>
+    <button type="button" id="show-repairs" aria-controls="repair-view" aria-pressed="false">Repair History</button>
+  </nav>
+  <div id="streak-view">
   <header>
     <h1>Rack &amp; Slot Streaks v261207</h1>
     <div class="date-control">
@@ -33,6 +39,15 @@
     </section>
     <section class="panel" id="details" aria-label="Selected slot details"></section>
   </div>
+  </div>
+  <section class="panel" id="repair-view" hidden>
+    <h2>Repair History</h2>
+    <p id="repair-history-status" role="status" class="muted"></p>
+    <table id="repair-history-table" hidden>
+      <thead><tr><th>Confirmed at</th><th>Rack / Slot</th><th>Repair note</th></tr></thead>
+      <tbody id="repair-history-records"></tbody>
+    </table>
+  </section>
 </main>
 </body>
 </html>

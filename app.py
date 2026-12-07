@@ -68,6 +68,14 @@ def create_app(csv_path=None, timezone_name=None, repair_db_path=None):
             app.logger.exception("Could not read repair history")
             return jsonify(error="Could not read repair history."), 503
 
+    @app.get("/api/repairs")
+    def repair_history():
+        try:
+            return jsonify(records=repairstore.history())
+        except sqlite3.Error:
+            app.logger.exception("Could not read repair history")
+            return jsonify(error="Could not read repair history."), 503
+
     @app.post("/api/repairs")
     def confirm_repair():
         payload = request.get_json(silent=True)

@@ -46,3 +46,5 @@ On today's snapshot, select an alerting or recovering slot and click **Confirm R
 The app creates `slot_repairs.sqlite3` in its working directory. Set `STREAK_REPAIR_DB` to use another file. Keep that database when replacing the CSV or updating the app. The CSV is left untouched. Historical snapshots apply only the confirmations already recorded at their cutoff.
 
 After a repair, new failures build a fresh streak. For reliable recovery on new alerts after a manual reset, export `is_product_pass` from the same notebook mask that identifies completed passing products. Export `is_rack_related_failure` to preserve the exact failure classification. Older recovery exports can infer completion credits from increases in `recovery_passed_sn_count` when available.
+
+Open **Repair History** to see all saved confirmations, newest first, including the rack, slot, confirmation time in the dashboard time zone, and optional repair note. This tab reads the same SQLite database used by **Confirm Repaired** and is independent of the snapshot date.

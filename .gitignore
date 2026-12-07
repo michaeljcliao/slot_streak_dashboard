@@ -1,3 +1,4 @@
 __pycache__/*
 *.csv
 *.sqlite3
+.DS_Store

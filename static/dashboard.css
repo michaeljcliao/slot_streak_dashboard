@@ -40,3 +40,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid #235eac; outline-
 .repair-form .muted:empty { display: none }
 .repair-button { padding: 7px 11px; border-radius: 7px; background: #17573c; color: white }
 .repair-button:disabled { opacity: .6; cursor: wait }
+
+.dashboard-nav { display: flex; gap: 8px; margin-bottom: 18px }
+.dashboard-nav button { padding: 7px 11px; border-radius: 7px }
+.dashboard-nav button[aria-pressed="true"] { background: #e1ecfb; color: #173e70 }
+.repair-note { white-space: pre-wrap; overflow-wrap: anywhere }

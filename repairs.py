@@ -25,6 +25,16 @@ class RepairStore:
                 )
             """)
 
+    def history(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""
+                SELECT repair_id, rack, slot, confirmed_at_utc, note
+                FROM slot_repairs
+                ORDER BY confirmed_at_utc DESC, repair_id DESC
+            """)
+            return [dict(row) for row in rows]
+
     def latest_before(self, cutoff):
         with closing(sqlite3.connect(self.path)) as db:
             return self._latest_before(db, cutoff)
